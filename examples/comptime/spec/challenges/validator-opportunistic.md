@@ -1,6 +1,6 @@
 # Checking struct fields against `validate` tags (opportunistic)
 
-## Problem
+## Challenge
 
 A form type carries its rules in struct tags, as with
 `github.com/go-playground/validator`:

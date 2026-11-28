@@ -1,6 +1,6 @@
 # A variadic `...any` function
 
-## Problem
+## Challenge
 
 A function takes any number of arguments of any type, and inspects each one
 with reflection:
@@ -87,7 +87,7 @@ A call keeps using plain `foo` when its shape is unknown:
 ## Why there is no strict version
 
 A strict version would turn every unknown shape into a build error. That loses
-the fallback the problem depends on.
+the fallback the challenge depends on.
 
 ## Evidence
 

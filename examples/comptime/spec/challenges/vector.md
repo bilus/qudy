@@ -1,6 +1,6 @@
 # An array type of computed length
 
-## Problem
+## Challenge
 
 A program wants a function that describes a type from a number, as Zig's
 `fn Vector(comptime n: usize) type` does:

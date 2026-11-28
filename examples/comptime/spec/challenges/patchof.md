@@ -1,6 +1,6 @@
 # A struct type derived from another
 
-## Problem
+## Challenge
 
 A program has a configuration struct and wants a patch type for it. The patch
 has a pointer for each field, and a nil pointer leaves that field unchanged:

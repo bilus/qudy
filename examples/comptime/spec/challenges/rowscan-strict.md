@@ -1,6 +1,6 @@
 # Reading database rows into structs (strict)
 
-## Problem
+## Challenge
 
 A package that owns its own row types wants the column list, the query and
 the scan of each type, all from the `db` tags:
@@ -103,7 +103,7 @@ Strict comptime functions do not exist at run time. A library therefore
 cannot export `scan` for its callers' types: a caller without `go-comptime`
 could not build, and a caller with it would need the source of `scan`. Callers
 cannot use `scan` on their own types, which is why the exported version of
-this problem is the opportunistic one in
+this challenge is the opportunistic one in
 [rowscan-opportunistic.md](rowscan-opportunistic.md).
 
 ## Evidence

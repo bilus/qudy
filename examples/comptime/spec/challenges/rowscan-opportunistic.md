@@ -1,6 +1,6 @@
 # Reading database rows into structs (opportunistic)
 
-## Problem
+## Challenge
 
 A library exports a generic function that reads the current row of a
 `*sql.Rows` into a struct. Each field with a `db` tag takes one column:

@@ -1,8 +1,8 @@
 # Checking struct fields against `validate` tags (strict)
 
-## Problem
+## Challenge
 
-The problem is the one in
+The challenge is the one in
 [validator-opportunistic.md](validator-opportunistic.md), with different
 goals:
 

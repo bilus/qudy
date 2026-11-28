@@ -1,6 +1,6 @@
 # A named type whose definition is computed
 
-## Problem
+## Challenge
 
 [vector.md](vector.md) describes a type with a function, `vector(3)`. A
 program wants a named type with that definition, plus methods on it, as if
