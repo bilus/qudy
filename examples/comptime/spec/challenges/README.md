@@ -19,6 +19,7 @@ begins with a notice that says so.
 | Checking struct fields against `validate` tags | [validator-opportunistic.md](validator-opportunistic.md) | [validator-strict.md](validator-strict.md) |
 | A base64 encoding from a literal alphabet | [b64.md](b64.md) | — |
 | A variadic `...any` function | [variadic.md](variadic.md) | — |
+| Rendering templ templates with one interpreter | [templ.md](templ.md) | — |
 | An array type of computed length | — | [vector.md](vector.md) |
 | A named type whose definition is computed | — | [geo.md](geo.md) |
 | A struct type derived from another | — | [patchof.md](patchof.md) |
