@@ -40,11 +40,14 @@
   .hero { text-align: center; padding: 64px 0 48px; }
   .hero .lede { max-width: 680px; margin: 0 auto; }
   .hero h1 { font-size: 60px; max-width: 880px; margin: 0 auto 24px; text-wrap: balance; letter-spacing: -0.035em; }
-  .demo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: stretch; max-width: 820px; margin: 56px auto 0; text-align: left; }
+  .demo { display: grid; grid-template-columns: 1fr auto 1.25fr auto 1fr; gap: 12px; align-items: stretch; max-width: 1080px; margin: 56px auto 0; text-align: left; }
   .demo > div:not(.demo-arrow) { display: flex; flex-direction: column; min-width: 0; }
   .demo pre.code { flex: 1; }
   .demo .label { margin-bottom: 8px; }
-  .demo-arrow { align-self: center; font-size: 28px; color: var(--accent); padding-top: 24px; }
+  .demo pre.code { font-size: 13px; padding: 16px; }
+  .demo-arrow { align-self: center; display: flex; flex-direction: column; align-items: center; font-size: 24px; line-height: 1; color: var(--accent); padding-top: 24px; }
+  .demo-arrow i { font-style: normal; }
+  .demo-arrow span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--muted); white-space: nowrap; margin-bottom: 2px; }
   h1 { font-size: 46px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 20px; }
   h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
   h3 { font-size: 19px; margin: 0 0 8px; }
@@ -121,12 +124,15 @@
     .uses, .compare, .syntax, .demo { grid-template-columns: 1fr; }
     .hero h1 { font-size: 38px; }
     .demo { margin-top: 36px; }
+    .demo-arrow { flex-direction: row-reverse; gap: 8px; justify-self: center; padding: 0; }
+    .demo-arrow i { transform: rotate(90deg); }
+    .demo-arrow i { font-style: normal; }
+  .demo-arrow span { margin: 0; }
     section.center .install { display: flex; }
     section.center .install code { white-space: normal; }
     .flow { grid-template-columns: 1fr; }
     .flow-arrow { transform: rotate(90deg); justify-self: center; }
-      .demo-arrow { transform: rotate(90deg); justify-self: center; padding: 0; }
-    nav a:not(.gh) { display: none; }
+                nav a:not(.gh) { display: none; }
   }
 </style>
 </head>
@@ -148,15 +154,24 @@
     <p class="lede">Writing a Go code generator often means stitching code together from Printf calls and string concatenation. Instead, qudy turns readable templates written in Go into generator source code.</p>
     <div class="demo">
       <div>
-        <p class="label">You write</p>
+        <p class="label">Template</p>
 <pre class="code"><span class="k">for</span> _, name := <span class="k">range</span> names {
     <span class="o">//`case </span><span class="i">~name</span><span class="o">:</span>
     <span class="o">//`    return "</span><span class="i">~name</span><span class="o">"</span>
 }</pre>
       </div>
-      <div class="demo-arrow" aria-hidden="true">→</div>
+      <div class="demo-arrow" aria-hidden="true"><span>qudy</span><i>→</i></div>
       <div>
-        <p class="label">It writes, for Red, Green, and Blue</p>
+        <p class="label">Generator (_gen.go)</p>
+<pre class="code"><span class="k">for</span> _, name := <span class="k">range</span> names {
+    fmt.Printf(<span class="o">`case %v:
+    return "%v"
+`</span>, name, name)
+}</pre>
+      </div>
+      <div class="demo-arrow" aria-hidden="true"><span>go run</span><i>→</i></div>
+      <div>
+        <p class="label">Output, for Red, Green, Blue</p>
 <pre class="code"><span class="k">case</span> Red:
     <span class="k">return</span> "Red"
 <span class="k">case</span> Green:
