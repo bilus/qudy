@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qudy: code generators that are easy to write and read</title>
+<meta name="description" content="qudy: Go code generators that are easy to write and read.">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --fg: #1d1d1f;
+    --muted: #5d5d66;
+    --accent: #00758f;
+    --accent-soft: #e3f3f6;
+    --code-bg: #1e2329;
+    --code-fg: #e6e6e6;
+    --out: #9ecbff;
+    --interp: #ffb86b;
+    --gensym: #c3e88d;
+    --comment: #7f8b99;
+    --border: #e4e1da;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  :not(pre) > code { background: var(--accent-soft); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
+  .logo { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; color: var(--fg); text-decoration: none; }
+  .logo span { color: var(--accent); }
+  nav { display: flex; align-items: center; }
+  nav a { margin-left: 22px; color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav a:hover { color: var(--fg); }
+  .hero { text-align: center; padding: 64px 0 48px; }
+  .hero .lede { max-width: 680px; margin: 0 auto; }
+  .hero h1 { font-size: 60px; max-width: 880px; margin: 0 auto 24px; text-wrap: balance; letter-spacing: -0.035em; }
+  .demo { display: grid; grid-template-columns: 1fr auto 1.25fr auto 1fr; gap: 12px; align-items: stretch; max-width: 1080px; margin: 56px auto 0; text-align: left; }
+  .demo > div:not(.demo-arrow) { display: flex; flex-direction: column; min-width: 0; }
+  .demo pre.code { flex: 1; }
+  .demo .label { margin-bottom: 8px; }
+  .demo pre.code { font-size: 13px; padding: 16px; }
+  .demo-arrow { align-self: center; display: flex; flex-direction: column; align-items: center; font-size: 24px; line-height: 1; color: var(--accent); padding-top: 24px; }
+  .demo-arrow i { font-style: normal; }
+  .demo-arrow span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--muted); white-space: nowrap; margin-bottom: 2px; }
+  h1 { font-size: 46px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 20px; }
+  h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
+  h3 { font-size: 19px; margin: 0 0 8px; }
+  .lede { font-size: 19px; color: var(--muted); margin: 0 0 28px; }
+  .install { display: flex; align-items: center; gap: 10px; background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .install code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: none; padding: 0; font-size: 14px; }
+  .hero > *, .uses > * { min-width: 0; }
+  .install button { background: #333a44; color: #fff; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .install button:hover { background: #46505c; }
+  .cta { margin-top: 18px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.secondary { border: 1px solid var(--border); color: var(--fg); background: #fff; }
+  pre.code { tab-size: 4; background: var(--code-bg); color: var(--code-fg); border-radius: 12px; padding: 18px 20px; margin: 0; font-size: 14px; line-height: 1.55; overflow-x: auto; }
+  .label { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  .o { color: var(--out); }
+  .i { color: var(--interp); }
+  .g { color: var(--gensym); }
+  .c { color: var(--comment); }
+  .k { color: #c792ea; }
+  .note { color: var(--muted); font-size: 14px; margin: 10px 0 18px; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .compare > * { min-width: 0; }
+  .compare pre.code { font-size: 12.5px; }
+  .hero h1 strong { color: var(--accent); }
+  nav a.gh { display: inline-flex; align-items: center; gap: 6px; }
+  section.plain { padding-top: 0; }
+  .pair { margin-top: 44px; }
+  .tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+  .tabs button { white-space: nowrap; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border: 1px solid var(--border); border-bottom: 0; border-radius: 8px 8px 0 0; background: #efece5; color: var(--muted); cursor: pointer; }
+  .tabs button:hover { color: var(--fg); }
+  .tabs button[aria-selected="true"] { background: var(--code-bg); border-color: var(--code-bg); color: #fff; }
+  .panel pre.code { border-top-left-radius: 0; font-size: 13px; }
+  .pair-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pair-head h3 { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px; }
+  .pair-head p { margin: 0; color: var(--muted); font-size: 15px; }
+  .arrow { text-align: center; color: var(--muted); font-size: 14px; margin: 10px 0; }
+  section { padding: 56px 0; }
+  .section-intro { color: var(--muted); max-width: 720px; margin: 0 0 32px; }
+  .figure { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .figure img { width: 100%; height: auto; display: block; }
+  figure { margin: 0; }
+  .step { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  pre.code.wrap { white-space: pre-wrap; overflow-wrap: break-word; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 14px; align-items: stretch; margin-top: 32px; }
+  .flow .step { display: flex; flex-direction: column; min-width: 0; }
+  .flow .step p { margin: 0 0 14px; }
+  .flow .step > pre.code, .flow .step .file { margin-top: auto; }
+  .flow .step pre.code { font-size: 12.5px; padding: 12px 14px; }
+  .flow .file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 0 !important; }
+  .flow-arrow { align-self: center; font-size: 26px; color: var(--accent); }
+  .tabs.mini { margin-top: auto; }
+  .tabs.mini button { font-size: 12.5px; padding: 6px 12px; }
+  .panels { display: grid; }
+  .panels > .panel { grid-area: 1 / 1; display: flex; }
+  .panels > .panel[hidden] { visibility: hidden; }
+  .panels > .panel > pre.code { flex: 1; }
+  .flow .step .panel pre.code { margin-top: 0; border-top-left-radius: 0; }
+  section.center { text-align: center; }
+  section.center .section-intro { margin-left: auto; margin-right: auto; }
+  section.center .install { display: inline-flex; max-width: 100%; text-align: left; }
+  section.center .install code { white-space: nowrap; }
+  section.center .cta { justify-content: center; }
+  .step .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+  .step pre.code { font-size: 12.5px; padding: 12px 14px; margin-top: 10px; }
+  .syntax { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .syn { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .syn code.big { display: block; font-size: 17px; font-weight: 700; color: var(--accent); background: none; padding: 0; margin-bottom: 6px; }
+  .syn p { margin: 0; color: var(--muted); font-size: 15px; }
+  .uses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .use { background: var(--accent-soft); border-radius: 12px; padding: 18px; font-size: 15.5px; }
+  footer { padding: 28px 0 48px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  @media (max-width: 860px) {
+    .uses, .compare, .syntax, .demo { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 38px; }
+    .demo { margin-top: 36px; }
+    .demo-arrow { flex-direction: row-reverse; gap: 8px; justify-self: center; padding: 0; }
+    .demo-arrow i { transform: rotate(90deg); }
+    .demo-arrow i { font-style: normal; }
+  .demo-arrow span { margin: 0; }
+    section.center .install { display: flex; }
+    section.center .install code { white-space: normal; }
+    .flow { grid-template-columns: 1fr; }
+    .flow-arrow { transform: rotate(90deg); justify-self: center; }
+                nav a:not(.gh) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="#">qudy<span>.</span></a>
+    <nav>
+      <a href="#trouble">Examples</a>
+      <a href="#how">How it works</a>
+      <a href="#syntax">Syntax</a>
+      <a href="#start">Get started</a>
+      <a class="gh" href="https://github.com/bilus/qudy"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Go code generators that are easy to write <strong>and</strong>&nbsp;read.</h1>
+    <p class="lede">Writing a Go code generator often means stitching code together from Printf calls and string concatenation. Instead, qudy turns readable templates written in Go into generator source code.</p>
+    <div class="demo">
+      <div>
+        <p class="label">Template</p>
+<pre class="code"><span class="k">for</span> _, name := <span class="k">range</span> names {
+    <span class="o">//`case </span><span class="i">~name</span><span class="o">:</span>
+    <span class="o">//`    return "</span><span class="i">~name</span><span class="o">"</span>
+}</pre>
+      </div>
+      <div class="demo-arrow" aria-hidden="true"><span>qudy</span><i>→</i></div>
+      <div>
+        <p class="label">Generator (_gen.go)</p>
+<pre class="code"><span class="k">for</span> _, name := <span class="k">range</span> names {
+    fmt.Printf(<span class="o">`case %v:
+    return "%v"
+`</span>, name, name)
+}</pre>
+      </div>
+      <div class="demo-arrow" aria-hidden="true"><span>go run</span><i>→</i></div>
+      <div>
+        <p class="label">Output, for Red, Green, Blue</p>
+<pre class="code"><span class="k">case</span> Red:
+    <span class="k">return</span> "Red"
+<span class="k">case</span> Green:
+    <span class="k">return</span> "Green"
+<span class="k">case</span> Blue:
+    <span class="k">return</span> "Blue"</pre>
+      </div>
+    </div>
+  </div>
+
+  <section id="trouble" class="plain">
+    <h2>Trouble with generators</h2>
+
+    <div class="pair">
+      <div class="pair-head"><h3>stringer</h3><p>writes <code>String</code> methods for enum constants · <a href="https://github.com/golang/tools/blob/master/cmd/stringer/stringer.go">source</a></p></div>
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" aria-controls="stringer-0" id="stringer-tab-0">Original generator</button><button type="button" role="tab" aria-selected="false" aria-controls="stringer-1" id="stringer-tab-1">qudy template</button><button type="button" role="tab" aria-selected="false" aria-controls="stringer-gen" id="stringer-tab-gen">Compiled generator (_gen.go)</button><button type="button" role="tab" aria-selected="false" aria-controls="stringer-2" id="stringer-tab-2">Example output</button></div>
+      <div class="panel" role="tabpanel" id="stringer-0" aria-labelledby="stringer-tab-0">
+<pre class="code">g.Printf(<span class="o">"func (i %s) String() string {\n"</span>, typeName)
+g.Printf(<span class="o">"\tswitch {\n"</span>)
+<span class="k">for</span> i, values := <span class="k">range</span> runs {
+	<span class="k">if</span> len(values) == 1 {
+		g.Printf(<span class="o">"\tcase i == %s:\n"</span>, &amp;values[0])
+		g.Printf(<span class="o">"\t\treturn _%s_name_%d\n"</span>, typeName, i)
+		<span class="k">continue</span>
+	}
+	<span class="c">// ...</span>
+}
+g.Printf(<span class="o">"\tdefault:\n"</span>)
+g.Printf(<span class="o">"\t\treturn \"%s(\" + strconv.FormatInt(int64(i), 10) + \")\"\n"</span>, typeName)
+g.Printf(<span class="o">"\t}\n"</span>)
+g.Printf(<span class="o">"}\n"</span>)</pre></div>
+      <div class="panel" role="tabpanel" id="stringer-1" aria-labelledby="stringer-tab-1" hidden="">
+<pre class="code"><span class="o">//`func (i </span><span class="i">~typeName</span><span class="o">) String() string {</span>
+<span class="o">//`	switch {</span>
+<span class="k">for</span> i, values := <span class="k">range</span> runs {
+	<span class="k">if</span> len(values) == 1 {
+		<span class="o">//`	case i == </span><span class="i">~{&amp;values[0]}</span><span class="o">:</span>
+		<span class="o">//`		return _</span><span class="i">~{typeName}</span><span class="o">_name_</span><span class="i">~i</span>
+		<span class="k">continue</span>
+	}
+	<span class="c">// ...</span>
+}
+<span class="o">//`	default:</span>
+<span class="o">//`		return "</span><span class="i">~typeName</span><span class="o">(" + strconv.FormatInt(int64(i), 10) + ")"</span>
+<span class="o">//`	}</span>
+<span class="o">//`}</span></pre></div>
+      <div class="panel" role="tabpanel" id="stringer-gen" aria-labelledby="stringer-tab-gen" hidden="">
+<pre class="code">fmt.Printf(<span class="o">`func (i %v) String() string {
+	switch {
+`</span>, typeName)
+<span class="k">for</span> i, values := <span class="k">range</span> runs {
+	<span class="k">if</span> len(values) == 1 {
+		fmt.Printf(<span class="o">`	case i == %v:
+		return _%v_name_%v
+`</span>, &amp;values[0], typeName, i)
+		<span class="k">continue</span>
+	}
+	<span class="c">// ...</span>
+}
+fmt.Printf(<span class="o">`	default:
+		return "%v(" + strconv.FormatInt(int64(i), 10) + ")"
+	}
+}
+`</span>, typeName)</pre></div>
+      <div class="panel" role="tabpanel" id="stringer-2" aria-labelledby="stringer-tab-2" hidden="">
+<pre class="code">func (i Color) String() string {
+	switch {
+	case i == Red:
+		return _Color_name_0
+	case i == Blue:
+		return _Color_name_2
+	default:
+		return "Color(" + strconv.FormatInt(int64(i), 10) + ")"
+	}
+}</pre></div>
+    </div>
+
+    <div class="pair">
+      <div class="pair-head"><h3>easyjson</h3><p>writes fast JSON encoders and decoders without reflection · <a href="https://github.com/mailru/easyjson/blob/master/gen/encoder.go">source</a></p></div>
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" aria-controls="easyjson-0" id="easyjson-tab-0">Original generator</button><button type="button" role="tab" aria-selected="false" aria-controls="easyjson-1" id="easyjson-tab-1">qudy template</button><button type="button" role="tab" aria-selected="false" aria-controls="easyjson-gen" id="easyjson-tab-gen">Compiled generator (_gen.go)</button><button type="button" role="tab" aria-selected="false" aria-controls="easyjson-2" id="easyjson-tab-2">Example output</button></div>
+      <div class="panel" role="tabpanel" id="easyjson-0" aria-labelledby="easyjson-tab-0">
+<pre class="code"><span class="k">if</span> !assumeNonEmpty {
+	fmt.Fprintln(g.out, ws+<span class="o">"if "</span>+in+<span class="o">" == nil &amp;&amp; (out.Flags &amp; jwriter.NilMapAsEmpty) == 0 {"</span>)
+	fmt.Fprintln(g.out, ws+<span class="o">"  out.RawString(`null`)"</span>)
+	fmt.Fprintln(g.out, ws+<span class="o">"} else {"</span>)
+} <span class="k">else</span> {
+	fmt.Fprintln(g.out, ws+<span class="o">"{"</span>)
+}
+fmt.Fprintln(g.out, ws+<span class="o">"  out.RawByte('{')"</span>)
+fmt.Fprintln(g.out, ws+<span class="o">"  "</span>+tmpVar+<span class="o">"First := true"</span>)
+fmt.Fprintln(g.out, ws+<span class="o">"  for "</span>+tmpVar+<span class="o">"Name, "</span>+tmpVar+<span class="o">"Value := range "</span>+in+<span class="o">" {"</span>)
+fmt.Fprintln(g.out, ws+<span class="o">"    if "</span>+tmpVar+<span class="o">"First { "</span>+tmpVar+<span class="o">"First = false } else { out.RawByte(',') }"</span>)</pre></div>
+      <div class="panel" role="tabpanel" id="easyjson-1" aria-labelledby="easyjson-tab-1" hidden="">
+<pre class="code"><span class="k">if</span> !assumeNonEmpty {
+	<span class="o">//`</span><span class="i">~{ws}</span><span class="o">if </span><span class="i">~in</span><span class="o"> == nil &amp;&amp; (out.Flags &amp; jwriter.NilMapAsEmpty) == 0 {</span>
+	<span class="o">//`</span><span class="i">~{ws}</span><span class="o">  out.RawString(`null`)</span>
+	<span class="o">//`</span><span class="i">~{ws}</span><span class="o">} else {</span>
+} <span class="k">else</span> {
+	<span class="o">//`</span><span class="i">~{ws}</span><span class="o">{</span>
+}
+<span class="o">//`</span><span class="i">~{ws}</span><span class="o">  out.RawByte('{')</span>
+<span class="o">//`</span><span class="i">~{ws}</span><span class="o">  </span><span class="i">~{tmpVar}</span><span class="o">First := true</span>
+<span class="o">//`</span><span class="i">~{ws}</span><span class="o">  for </span><span class="i">~{tmpVar}</span><span class="o">Name, </span><span class="i">~{tmpVar}</span><span class="o">Value := range </span><span class="i">~in</span><span class="o"> {</span>
+<span class="o">//`</span><span class="i">~{ws}</span><span class="o">    if </span><span class="i">~{tmpVar}</span><span class="o">First { </span><span class="i">~{tmpVar}</span><span class="o">First = false } else { out.RawByte(',') }</span></pre></div>
+      <div class="panel" role="tabpanel" id="easyjson-gen" aria-labelledby="easyjson-tab-gen" hidden="">
+<pre class="code"><span class="k">if</span> !assumeNonEmpty {
+	fmt.Printf(<span class="o">"%vif %v == nil &amp;&amp; (out.Flags &amp; jwriter.NilMapAsEmpty) == 0 {\n%v  out.RawString(`null`)\n%v} else {\n"</span>, ws, in, ws, ws)
+} <span class="k">else</span> {
+	fmt.Printf(<span class="o">`%v{
+`</span>, ws)
+}
+fmt.Printf(<span class="o">`%v  out.RawByte('{')
+%v  %vFirst := true
+%v  for %vName, %vValue := range %v {
+%v    if %vFirst { %vFirst = false } else { out.RawByte(',') }
+`</span>, ws, ws, tmpVar, ws, tmpVar, tmpVar, in, ws, tmpVar, tmpVar)</pre></div>
+      <div class="panel" role="tabpanel" id="easyjson-2" aria-labelledby="easyjson-tab-2" hidden="">
+<pre class="code">if in.M == nil &amp;&amp; (out.Flags &amp; jwriter.NilMapAsEmpty) == 0 {
+  out.RawString(`null`)
+} else {
+  out.RawByte('{')
+  v3First := true
+  for v3Name, v3Value := range in.M {
+    if v3First { v3First = false } else { out.RawByte(',') }</pre></div>
+    </div>
+
+    <div class="pair">
+      <div class="pair-head"><h3>mksyscall</h3><p>writes system call wrappers for <code>golang.org/x/sys/unix</code> · <a href="https://github.com/golang/sys/blob/master/unix/mksyscall.go">source</a></p></div>
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" aria-controls="mksyscall-0" id="mksyscall-tab-0">Original generator</button><button type="button" role="tab" aria-selected="false" aria-controls="mksyscall-1" id="mksyscall-tab-1">qudy template</button><button type="button" role="tab" aria-selected="false" aria-controls="mksyscall-gen" id="mksyscall-tab-gen">Compiled generator (_gen.go)</button><button type="button" role="tab" aria-selected="false" aria-controls="mksyscall-2" id="mksyscall-tab-2">Example output</button></div>
+      <div class="panel" role="tabpanel" id="mksyscall-0" aria-labelledby="mksyscall-tab-0">
+<pre class="code"><span class="k">if</span> p.Type == <span class="o">"string"</span> &amp;&amp; errvar != <span class="o">""</span> {
+	text += fmt.Sprintf(<span class="o">"\tvar _p%d *byte\n"</span>, n)
+	text += fmt.Sprintf(<span class="o">"\t_p%d, %s = BytePtrFromString(%s)\n"</span>, n, errvar, p.Name)
+	text += fmt.Sprintf(<span class="o">"\tif %s != nil {\n\t\treturn\n\t}\n"</span>, errvar)
+	args = append(args, fmt.Sprintf(<span class="o">"uintptr(unsafe.Pointer(_p%d))"</span>, n))
+	n++
+} <span class="k">else if</span> regexpSlice.FindStringSubmatch(p.Type) != <span class="k">nil</span> {
+	text += fmt.Sprintf(<span class="o">"\tvar _p%d unsafe.Pointer\n"</span>, n)
+	text += fmt.Sprintf(<span class="o">"\tif len(%s) &gt; 0 {\n\t\t_p%d = unsafe.Pointer(&amp;%s[0])\n\t}"</span>, p.Name, n, p.Name)
+	text += fmt.Sprintf(<span class="o">" else {\n\t\t_p%d = unsafe.Pointer(&amp;_zero)\n\t}\n"</span>, n)
+	args = append(args, fmt.Sprintf(<span class="o">"uintptr(_p%d)"</span>, n), fmt.Sprintf(<span class="o">"uintptr(len(%s))"</span>, p.Name))
+	n++
+}</pre></div>
+      <div class="panel" role="tabpanel" id="mksyscall-1" aria-labelledby="mksyscall-tab-1" hidden="">
+<pre class="code"><span class="k">if</span> p.Type == <span class="o">"string"</span> &amp;&amp; errvar != <span class="o">""</span> {
+	<span class="o">//`	var _p</span><span class="i">~n</span><span class="o"> *byte</span>
+	<span class="o">//`	_p</span><span class="i">~n</span><span class="o">, </span><span class="i">~errvar</span><span class="o"> = BytePtrFromString(</span><span class="i">~p.Name</span><span class="o">)</span>
+	<span class="o">//`	if </span><span class="i">~errvar</span><span class="o"> != nil {</span>
+	<span class="o">//`		return</span>
+	<span class="o">//`	}</span>
+	args = append(args, fmt.Sprintf(<span class="o">"uintptr(unsafe.Pointer(_p%d))"</span>, n))
+	n++
+} <span class="k">else if</span> regexpSlice.FindStringSubmatch(p.Type) != <span class="k">nil</span> {
+	<span class="o">//`	var _p</span><span class="i">~n</span><span class="o"> unsafe.Pointer</span>
+	<span class="o">//`	if len(</span><span class="i">~p.Name</span><span class="o">) &gt; 0 {</span>
+	<span class="o">//`		_p</span><span class="i">~n</span><span class="o"> = unsafe.Pointer(&amp;</span><span class="i">~p.Name</span><span class="o">[0])</span>
+	<span class="o">//`	} else {</span>
+	<span class="o">//`		_p</span><span class="i">~n</span><span class="o"> = unsafe.Pointer(&amp;_zero)</span>
+	<span class="o">//`	}</span>
+	args = append(args, fmt.Sprintf(<span class="o">"uintptr(_p%d)"</span>, n), fmt.Sprintf(<span class="o">"uintptr(len(%s))"</span>, p.Name))
+	n++
+}</pre></div>
+      <div class="panel" role="tabpanel" id="mksyscall-gen" aria-labelledby="mksyscall-tab-gen" hidden="">
+<pre class="code"><span class="k">if</span> p.Type == <span class="o">"string"</span> &amp;&amp; errvar != <span class="o">""</span> {
+	fmt.Printf(<span class="o">`	var _p%v *byte
+	_p%v, %v = BytePtrFromString(%v)
+	if %v != nil {
+		return
+	}
+`</span>, n, n, errvar, p.Name, errvar)
+	args = append(args, fmt.Sprintf(<span class="o">"uintptr(unsafe.Pointer(_p%d))"</span>, n))
+	n++
+} <span class="k">else</span> <span class="k">if</span> regexpSlice.FindStringSubmatch(p.Type) != nil {
+	fmt.Printf(<span class="o">`	var _p%v unsafe.Pointer
+	if len(%v) &gt; 0 {
+		_p%v = unsafe.Pointer(&amp;%v[0])
+	} else {
+		_p%v = unsafe.Pointer(&amp;_zero)
+	}
+`</span>, n, p.Name, n, p.Name, n)
+	args = append(args, fmt.Sprintf(<span class="o">"uintptr(_p%d)"</span>, n), fmt.Sprintf(<span class="o">"uintptr(len(%s))"</span>, p.Name))
+	n++
+}</pre></div>
+      <div class="panel" role="tabpanel" id="mksyscall-2" aria-labelledby="mksyscall-tab-2" hidden="">
+<pre class="code">var _p0 *byte
+_p0, err = BytePtrFromString(path)
+if err != nil {
+	return
+}
+var _p1 unsafe.Pointer
+if len(buf) &gt; 0 {
+	_p1 = unsafe.Pointer(&amp;buf[0])
+} else {
+	_p1 = unsafe.Pointer(&amp;_zero)
+}
+var _p2 *byte
+_p2, err = BytePtrFromString(name)
+if err != nil {
+	return
+}</pre></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How qudy works</h2>
+    <p class="section-intro">qudy is a command-line tool and a Go library. It reads a <strong>template</strong> and writes a generator. In a template, comments that start with <code>//`</code>, called <strong>output lines</strong>, describe the output. The ordinary Go code around them holds the generation logic.</p>
+    <figure class="figure">
+      <img src="matryoshka.svg" alt="Three nesting dolls show qudy producing a stringer generator, which produces colors_gen.go." loading="lazy">
+    </figure>
+    <div class="flow">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>Write a template</h3>
+        <p>A Go file that starts with <code>//go:build qudy</code>, so normal builds skip it.</p>
+        <p class="file">stringer/stringer.go</p>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>Compile it</h3>
+        <p>qudy turns the template into a generator.</p>
+<pre class="code wrap">qudy -o stringer/stringer_gen.go stringer/stringer.go</pre>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>Run the generator</h3>
+        <div class="tabs mini" role="tablist"><button type="button" role="tab" aria-selected="true" aria-controls="run-0" id="run-tab-0">go run</button><button type="button" role="tab" aria-selected="false" aria-controls="run-1" id="run-tab-1">go generate</button></div>
+        <div class="panels">
+        <div class="panel" role="tabpanel" id="run-0" aria-labelledby="run-tab-0">
+<pre class="code wrap">go run ./stringer colors Color Red Green Blue &gt; color_string_gen.go</pre></div>
+        <div class="panel" role="tabpanel" id="run-1" aria-labelledby="run-tab-1" hidden="">
+<pre class="code wrap">//go:generate sh -c "go run ./stringer colors Color Red Green Blue &gt; color_string_gen.go"</pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="syntax">
+    <h2>Simple syntax</h2>
+    <div class="syntax">
+      <div class="syn"><code class="big">~name</code><p>Inserts the value of a Go variable or field.</p></div>
+      <div class="syn"><code class="big">~{expr}</code><p>Inserts the result of any Go expression.</p></div>
+      <div class="syn"><code class="big">~"name</code><p>Inserts a value as a Go string literal, in quotes.</p></div>
+      <div class="syn"><code class="big">~@xs</code><p>Inserts the elements of a slice, separated by commas, for parameter and argument lists.</p></div>
+      <div class="syn"><code class="big">v#</code><p>Writes a generated name, such as <code>v_qd1</code>, for an identifier less likely to clash with names in the surrounding code.</p></div>
+      <div class="syn"><code class="big">~//</code><p>Starts a note for readers of the template. qudy leaves it out of the output.</p></div>
+    </div>
+    <figure class="figure" style="margin-top:28px">
+      <img src="quasiquoting.svg" alt="Literal text is copied, ~typ inserts Color, and both occurrences of value# become value_qd1." loading="lazy">
+    </figure>
+  </section>
+
+  <section id="start" class="center">
+    <h2>Get started</h2>
+    <p class="section-intro">qudy needs Go 1.25 or later. Install the command, then follow the tutorial in the README. It builds a complete <code>String</code> generator in one file.</p>
+    <div class="install">
+      <code id="install-cmd">go install github.com/bilus/<wbr>qudy/<wbr>cmd/<wbr>qudy@latest</code>
+      <button type="button" onclick="copyInstall(this)">Copy</button>
+    </div>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/bilus/qudy#a-stringer-in-one-file">Read the tutorial</a>
+      <a class="btn secondary" href="https://github.com/bilus/qudy/tree/master/examples">Browse examples</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>qudy is MIT licensed.</span>
+    <span><a href="https://github.com/bilus/qudy">github.com/bilus/qudy</a></span>
+  </footer>
+</div>
+<script>
+  function copyInstall(btn) {
+    navigator.clipboard.writeText(document.getElementById('install-cmd').textContent).then(function () {
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+    });
+  }
+  document.querySelectorAll('[role=tablist]').forEach(function (list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role=tab]'));
+    function select(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+    }
+    tabs.forEach(function (tab, i) {
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      tab.addEventListener('click', function () { select(tab); });
+      tab.addEventListener('keydown', function (e) {
+        var next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        var t = tabs[(next + tabs.length) % tabs.length];
+        select(t);
+        t.focus();
+      });
+    });
+  });
+</script>
+
+
+</body></html>
